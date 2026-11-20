@@ -26,7 +26,7 @@ RUN echo -------------------
 
 RUN npm i --nodedir="/usr/src/node/node-install/usr/local" bcrypt@5.1.0
 RUN npm i --nodedir="/usr/src/node/node-install/usr/local" cld@2.9.1
-RUN npm i --nodedir="/usr/src/node/node-install/usr/local" unix-dgram@2.0.6
+RUN npm i --nodedir="/usr/src/node/node-install/usr/local" unix-dgram@2.0.7
 
 # Build @datadog/pprof from source against Asana custom Node.
 # The npm package ships with "install: exit 0" and no C++ source (only prebuilts),

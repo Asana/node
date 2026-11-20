@@ -59,13 +59,13 @@ jobs:
         run: |
           mkdir -p ./bcrypt@5.1.0/node_modules
           mkdir -p ./cld@2.9.1/node_modules
-          mkdir -p ./unix-dgram@2.0.6/node_modules
+          mkdir -p ./unix-dgram@2.0.7/node_modules
           mkdir -p "./@datadog+pprof@5.15.1/node_modules/@datadog"
           mv node_modules/bcrypt ./bcrypt@5.1.0/node_modules/
           mv node_modules/cld ./cld@2.9.1/node_modules/
-          mv node_modules/unix-dgram ./unix-dgram@2.0.6/node_modules/
+          mv node_modules/unix-dgram ./unix-dgram@2.0.7/node_modules/
           mv "node_modules/@datadog/pprof" "./@datadog+pprof@5.15.1/node_modules/@datadog/"
-          tar --hard-dereference -cvzf packages_${{matrix.arch}}.tar.gz bcrypt@5.1.0 cld@2.9.1 unix-dgram@2.0.6 "@datadog+pprof@5.15.1"
+          tar --hard-dereference -cvzf packages_${{matrix.arch}}.tar.gz bcrypt@5.1.0 cld@2.9.1 unix-dgram@2.0.7 "@datadog+pprof@5.15.1"
 
       # Uploaded as a run artifact so the existing release's packages assets stay as they are.
       - name: Upload archive as artifact

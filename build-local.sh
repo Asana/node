@@ -104,8 +104,8 @@ echo "Installing bcrypt@5.1.0..."
 echo "Installing cld@2.9.1..."
 "${NPM_BIN}" install --nodedir="${NODE_INSTALL_DIR}" cld@2.9.1
 
-echo "Installing unix-dgram@2.0.6..."
-"${NPM_BIN}" install --nodedir="${NODE_INSTALL_DIR}" unix-dgram@2.0.6
+echo "Installing unix-dgram@2.0.7..."
+"${NPM_BIN}" install --nodedir="${NODE_INSTALL_DIR}" unix-dgram@2.0.7
 
 # ============================================
 # Summary
