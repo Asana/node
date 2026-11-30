@@ -1,0 +1,72 @@
+name: Build Node-Packages
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-packages:
+    strategy:
+      matrix:
+        include:
+          - platform: linux
+            arch: x64
+            runs_on: ubuntu-22.04
+          - platform: linux
+            arch: arm64
+            runs_on: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runs_on }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Node Version
+        run: |
+          MAJOR=$(grep "#define NODE_MAJOR_VERSION" src/node_version.h | awk "{print \$3}")
+          MINOR=$(grep "#define NODE_MINOR_VERSION" src/node_version.h | awk "{print \$3}")
+          PATCH=$(grep "#define NODE_PATCH_VERSION" src/node_version.h | awk "{print \$3}")
+          echo "NODE_VERSION=v${MAJOR}.${MINOR}.${PATCH}" >> "$GITHUB_ENV"
+
+      - name: Debug Matrix Values
+        run: |
+          echo "Matrix platform: ${{ matrix.platform }}"
+          echo "Matrix arch: ${{ matrix.arch }}"
+
+      - name: Download Node archive
+        run: |
+          gh release download node-${{ env.NODE_VERSION }}-release \
+            --repo asana/node \
+            --pattern "node-${{ env.NODE_VERSION }}-${{ matrix.platform }}-${{ matrix.arch }}-LATEST.tar.xz"
+          mv node-${{ env.NODE_VERSION }}-${{ matrix.platform }}-${{ matrix.arch }}-LATEST.tar.xz node.tar.xz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Execute the Dockerfile
+        run: |
+          pwd
+          docker build -t node22_packages_build -f Dockerfile.Packages .
+
+      - name: Extract resources
+        run: |
+          docker create --name temp_node_packages_extract node22_packages_build
+          docker cp temp_node_packages_extract:/usr/src/node/node_modules $GITHUB_WORKSPACE/node_modules
+          docker rm temp_node_packages_extract
+
+      - name: Tar node-packages
+        run: |
+          mkdir -p ./bcrypt@5.1.0/node_modules
+          mkdir -p ./cld@2.9.1/node_modules
+          mkdir -p ./unix-dgram@2.0.7/node_modules
+          mkdir -p "./@datadog+pprof@5.15.1/node_modules/@datadog"
+          mv node_modules/bcrypt ./bcrypt@5.1.0/node_modules/
+          mv node_modules/cld ./cld@2.9.1/node_modules/
+          mv node_modules/unix-dgram ./unix-dgram@2.0.7/node_modules/
+          mv "node_modules/@datadog/pprof" "./@datadog+pprof@5.15.1/node_modules/@datadog/"
+          tar --hard-dereference -cvzf packages_${{matrix.arch}}.tar.gz bcrypt@5.1.0 cld@2.9.1 unix-dgram@2.0.7 "@datadog+pprof@5.15.1"
+
+      # Uploaded as a run artifact so the existing release's packages assets stay as they are.
+      - name: Upload archive as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages_${{matrix.arch}}
+          path: packages_${{matrix.arch}}.tar.gz
