@@ -24,16 +24,21 @@ RUN node -v
 RUN node -p "process.arch"
 RUN echo -------------------
 
-RUN npm i --nodedir="/usr/src/node/node-install/usr/local" bcrypt@5.1.0
-RUN npm i --nodedir="/usr/src/node/node-install/usr/local" cld@2.9.1
-RUN npm i --nodedir="/usr/src/node/node-install/usr/local" unix-dgram@2.0.7
+ARG BCRYPT_VERSION=5.1.0
+ARG CLD_VERSION=2.9.1
+ARG UNIX_DGRAM_VERSION=2.0.7
+ARG PPROF_VERSION=5.15.1
+
+RUN npm i --nodedir="/usr/src/node/node-install/usr/local" bcrypt@${BCRYPT_VERSION}
+RUN npm i --nodedir="/usr/src/node/node-install/usr/local" cld@${CLD_VERSION}
+RUN npm i --nodedir="/usr/src/node/node-install/usr/local" unix-dgram@${UNIX_DGRAM_VERSION}
 
 # Build @datadog/pprof from source against Asana custom Node.
 # The npm package ships with "install: exit 0" and no C++ source (only prebuilts),
 # so we clone from GitHub to build the native binding against our pointer-compressed V8.
 # The standard prebuilts are ABI-incompatible with --experimental-enable-pointer-compression.
-RUN npm i @datadog/pprof@5.15.1 --ignore-scripts
-RUN git clone --branch v5.15.1 --depth 1 https://github.com/DataDog/pprof-nodejs.git /usr/src/pprof-source
+RUN npm i @datadog/pprof@${PPROF_VERSION} --ignore-scripts
+RUN git clone --branch v${PPROF_VERSION} --depth 1 https://github.com/DataDog/pprof-nodejs.git /usr/src/pprof-source
 WORKDIR /usr/src/pprof-source
 RUN npm install --unsafe-perm --build-from-source
 RUN npm install --unsafe-perm node-gyp
