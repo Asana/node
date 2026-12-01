@@ -105,6 +105,20 @@ RUN node -e " \
 COPY asana-pprof-cped-smoke-test.js .
 RUN node asana-pprof-cped-smoke-test.js 5 && node --stress-compaction asana-pprof-cped-smoke-test.js 5
 
+# Must match asana-addons/async-stack-sampler/package.json.
+ARG ASYNC_STACK_SAMPLER_VERSION=0.1.0
+COPY asana-addons/async-stack-sampler /usr/src/async-stack-sampler
+WORKDIR /usr/src/async-stack-sampler
+RUN test "$(node -p "require('./package.json').version")" = "$ASYNC_STACK_SAMPLER_VERSION" && \
+    /usr/src/pprof-source/node_modules/.bin/node-gyp rebuild --jobs=max --nodedir="$NODE_DIR" && \
+    node smoke-test.js && node --stress-compaction smoke-test.js
+WORKDIR /usr/src/node
+RUN set -e; \
+    PKG=node_modules/@asana/async-stack-sampler; \
+    mkdir -p "$PKG/build/Release"; \
+    cp /usr/src/async-stack-sampler/package.json /usr/src/async-stack-sampler/index.js "$PKG/"; \
+    cp /usr/src/async-stack-sampler/build/Release/async_stack_sampler.node "$PKG/build/Release/"
+
 RUN ls node_modules
 
 CMD ["bash"]
