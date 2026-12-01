@@ -1,0 +1,9 @@
+{
+  "name": "@asana/async-stack-sampler",
+  "version": "0.1.0",
+  "description": "Samples the main thread's stack including V8's await chain, for LunaServer request diagnosis",
+  "main": "index.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "files": ["index.js", "build/Release/async_stack_sampler.node"]
+}

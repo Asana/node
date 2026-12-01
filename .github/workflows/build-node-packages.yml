@@ -75,7 +75,7 @@ jobs:
           # Lay each package out as its rules_js store directory: <name with / as +>@<version>.
           version_of() { sed -n "s/^ARG $1=//p" Dockerfile.Packages; }
           DIRS=()
-          for spec in "bcrypt BCRYPT_VERSION" "cld CLD_VERSION" "unix-dgram UNIX_DGRAM_VERSION" "@datadog/pprof PPROF_VERSION"; do
+          for spec in "bcrypt BCRYPT_VERSION" "cld CLD_VERSION" "unix-dgram UNIX_DGRAM_VERSION" "@datadog/pprof PPROF_VERSION" "@asana/async-stack-sampler ASYNC_STACK_SAMPLER_VERSION"; do
             set -- $spec
             name=$1
             version=$(version_of "$2")
