@@ -59,7 +59,11 @@ RUN npm i --nodedir="$NODE_DIR" unix-dgram@${UNIX_DGRAM_VERSION}
 # GitHub to build the native binding against our pointer-compressed V8.
 RUN npm i @datadog/pprof@${PPROF_VERSION} --ignore-scripts
 RUN git clone --branch v${PPROF_VERSION} --depth 1 https://github.com/DataDog/pprof-nodejs.git /usr/src/pprof-source
+# Stock pprof reads the AsyncContextFrame map in its signal handler assuming 8-byte tagged fields,
+# so sample labels segfault on our pointer-compressed V8 (DataDog/pprof-nodejs#428).
+COPY asana-pprof-pointer-compression.patch /usr/src/
 WORKDIR /usr/src/pprof-source
+RUN git apply /usr/src/asana-pprof-pointer-compression.patch
 RUN npm install --unsafe-perm --ignore-scripts
 RUN npm install --unsafe-perm --no-save node-gyp
 RUN node_modules/.bin/node-gyp rebuild --jobs=max --nodedir="$NODE_DIR"
@@ -98,6 +102,8 @@ RUN node -e " \
   assert(Array.isArray(pprof.time.stop().sample)); \
   console.log('All native packages load'); \
 "
+COPY asana-pprof-cped-smoke-test.js .
+RUN node asana-pprof-cped-smoke-test.js 5 && node --stress-compaction asana-pprof-cped-smoke-test.js 5
 
 RUN ls node_modules
 
