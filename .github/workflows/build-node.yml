@@ -49,6 +49,10 @@ jobs:
           echo "BUILD_SHA=$(git rev-parse HEAD)" >> $GITHUB_ENV
           echo "build_id=${TIMESTAMP}-${SHORT_SHA}" >> $GITHUB_OUTPUT
 
+      - name: Check the patches against the source
+        working-directory: node
+        run: ./asana-check-patch-sources.sh
+
       - name: Execute the Dockerfile
         working-directory: node
         run: |
@@ -69,6 +73,8 @@ jobs:
           mkdir -p artifacts
           FILENAME=node-${NODE_VERSION}-${{ matrix.platform }}-${{ matrix.arch }}-${{ steps.meta.outputs.build_id }}.tar.xz
           FILENAME_LATEST=node-${NODE_VERSION}-${{ matrix.platform }}-${{ matrix.arch }}-LATEST.tar.xz
+          # stage_for_s3.bash refuses archives built from different commits.
+          echo "$BUILD_SHA" > node-install/usr/local/ASANA_BUILD_COMMIT
           tar -C node-install -cJf artifacts/$FILENAME .
           cp artifacts/$FILENAME artifacts/$FILENAME_LATEST
           echo "NODE_ARCHIVE=$FILENAME" >> $GITHUB_ENV
