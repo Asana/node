@@ -15,6 +15,7 @@
 #include "src/execution/vm-state-inl.h"
 #include "src/heap/heap-inl.h"  // For Heap::code_range.
 #include "src/logging/counters.h"
+#include "src/profiler/asana-async-frames-inl.h"
 #include "src/profiler/profiler-stats.h"
 
 namespace v8 {
@@ -330,7 +331,19 @@ bool TickSample::GetStackSample(Isolate* v8_isolate, RegisterState* regs,
       reinterpret_cast<i::Address>(regs->sp),
       reinterpret_cast<i::Address>(regs->lr), js_entry_sp);
 
-  if (it.done()) return true;
+  std::optional<AsanaAsyncFrames> async_frames;
+  if (V8_UNLIKELY(v8_flags.asana_cpu_profiler_async_frames)) {
+    async_frames.emplace(isolate, js_entry_sp);
+    async_frames->Start(it, reinterpret_cast<Address>(regs->fp), fast_c_fp);
+  }
+
+  if (it.done()) {
+    if (async_frames) {
+      sample_info->frames_count =
+          async_frames->Finish(frames, 0, frames_limit);
+    }
+    return true;
+  }
 
   size_t i = 0;
   if (record_c_entry_frame == kIncludeCEntryFrame &&
@@ -352,6 +365,7 @@ bool TickSample::GetStackSample(Isolate* v8_isolate, RegisterState* regs,
     }
     if (i == frames_limit) break;
 #endif  // V8_RUNTIME_CALL_STATS
+    if (async_frames) async_frames->OnSyncFrame(it.frame(), i);
 
     if (it.frame()->is_interpreted()) {
       // For interpreted frames use the bytecode array pointer as the pc.
@@ -379,6 +393,9 @@ bool TickSample::GetStackSample(Isolate* v8_isolate, RegisterState* regs,
     // but from the link register instead. For this reason, we skip
     // authenticating it.
     frames[i++] = reinterpret_cast<void*>(it.frame()->unauthenticated_pc());
+  }
+  if (async_frames) {
+    i = async_frames->Finish(frames, i, frames_limit);
   }
   sample_info->frames_count = i;
   return true;

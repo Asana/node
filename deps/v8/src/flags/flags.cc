@@ -505,6 +505,8 @@ uint32_t ComputeFlagListHash() {
     // We want to be able to flip --profile-deserialization without
     // causing the code cache to get invalidated by this hash.
     if (flag.PointsTo(&v8_flags.profile_deserialization)) continue;
+    // Asana: toggled at runtime by the CPU profiler and has no effect on code.
+    if (flag.PointsTo(&v8_flags.asana_cpu_profiler_async_frames)) continue;
     // Skip v8_flags.random_seed and v8_flags.predictable to allow predictable
     // code caching.
     if (flag.PointsTo(&v8_flags.random_seed)) continue;
