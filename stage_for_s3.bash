@@ -14,11 +14,15 @@ NODE_MINOR=$(grep '#define NODE_MINOR_VERSION' src/node_version.h | awk '{print 
 NODE_PATCH=$(grep '#define NODE_PATCH_VERSION' src/node_version.h | awk '{print $3}')
 VERSION="${NODE_MAJOR}.${NODE_MINOR}.${NODE_PATCH}"
 REPO=Asana/node
+EXPECTED_COMMIT=$(git rev-parse HEAD)
+# shellcheck source=asana-patches.env
+. ./asana-patches.env
 
 DOWNLOAD_DIR=$(mktemp -d)
 trap 'rm -rf "$DOWNLOAD_DIR"' EXIT
 
-gh release download -R "$REPO" "node-v${VERSION}-release" -D "$DOWNLOAD_DIR" -p "*.tar.xz" -p "packages_*.tar.gz"
+gh release download -R "$REPO" "node-v${VERSION}-release" -D "$DOWNLOAD_DIR" -p "*.tar.xz" -p "packages_*.tar.gz" \
+  -p "packages_*.node-commit"
 gh release download -R "$REPO" "node-v${VERSION}-fips-release" -D "$DOWNLOAD_DIR" -p "*.tar.xz"
 
 ARCHIVE_HASH=$(cat "$DOWNLOAD_DIR"/*.tar.xz | shasum -a 1 | cut -c1-4)
@@ -43,6 +47,19 @@ for flavor in "" "fips-"; do
       rm -rf "${work:?}/$base/usr"
     fi
 
+    # The release keeps whichever build last ran for each arch and flavor, and only one of the
+    # four archives gets tested in codez, so all of them must come from this checkout's commit.
+    built_from=$(cat "$work/$base/ASANA_BUILD_COMMIT" 2>/dev/null || echo "an unknown commit")
+    if [ "$built_from" != "$EXPECTED_COMMIT" ]; then
+      echo "ERROR: $(basename "$src") was built from $built_from, but this checkout is at $EXPECTED_COMMIT." >&2
+      echo "Rerun build-node.yml and build-node-openssl-fips.yml on this commit, then stage again." >&2
+      exit 1
+    fi
+    if [ "$ASYNC_CPU_PROFILE_FRAMES" = required ] && ! grep -q asana_cpu_profiler_async_frames "$work/$base/bin/node"; then
+      echo "ERROR: $(basename "$src") lacks the async CPU profile frames patch that asana-patches.env requires." >&2
+      exit 1
+    fi
+
     if [ -z "$flavor" ]; then dest_dir="$STAGE/node/fork/v${VERSION}"; else dest_dir="$STAGE/node-fips/v${VERSION}"; fi
     file="${base}-${UNIQUE}.tar.xz"
     tar -C "$work" -cJf "$dest_dir/$file" "$base"
@@ -59,6 +76,13 @@ for arch in x64 arm64; do
   if [ ! -f "$src" ]; then
     echo "WARNING: packages_${arch}.tar.gz is not in the release; run build-node-packages.yml first"
     continue
+  fi
+  # Dockerfile.Packages tests pprof against the Node it builds with, so it must be this Node.
+  tested_with=$(cat "$DOWNLOAD_DIR/packages_${arch}.node-commit" 2>/dev/null || echo "an unknown Node build")
+  if [ "$tested_with" != "$EXPECTED_COMMIT" ]; then
+    echo "ERROR: packages_${arch}.tar.gz was built against $tested_with, but this checkout is at $EXPECTED_COMMIT." >&2
+    echo "Rerun build-node-packages.yml after build-node.yml on this commit, then stage again." >&2
+    exit 1
   fi
   sha=$(shasum -a 256 "$src" | cut -d' ' -f1)
   file="packages_${bazel_arch}_node${NODE_MAJOR}-${sha:0:8}.tar.gz"

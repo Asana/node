@@ -85,11 +85,13 @@ jobs:
             DIRS+=("$dir")
           done
           tar --hard-dereference -cvzf "packages_${ARCH}.tar.gz" "${DIRS[@]}"
+          # stage_for_s3.bash checks the packages were tested against the Node it stages.
+          tar -xJOf node.tar.xz ./usr/local/ASANA_BUILD_COMMIT > "packages_${ARCH}.node-commit"
 
       - name: Upload archive to release
         run: |
           gh release upload "node-${NODE_VERSION}-release" \
-            "packages_${ARCH}.tar.gz" \
+            "packages_${ARCH}.tar.gz" "packages_${ARCH}.node-commit" \
             --clobber \
             --repo "$REPO"
 
