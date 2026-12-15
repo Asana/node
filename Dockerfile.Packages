@@ -60,6 +60,11 @@ RUN npm i --nodedir="$NODE_DIR" unix-dgram@${UNIX_DGRAM_VERSION}
 RUN npm i @datadog/pprof@${PPROF_VERSION} --ignore-scripts
 RUN git clone --branch v${PPROF_VERSION} --depth 1 https://github.com/DataDog/pprof-nodejs.git /usr/src/pprof-source
 WORKDIR /usr/src/pprof-source
+# Upstream reads AsyncLocalStorage sample labels (useCPED) assuming uncompressed pointers and
+# segfaults on our Node (DataDog/pprof-nodejs#428). After a PPROF_VERSION bump, rebase the patch
+# onto the new tag, or drop it if upstream supports pointer compression.
+COPY asana-pprof-pointer-compression-cped.patch /usr/src/
+RUN git apply /usr/src/asana-pprof-pointer-compression-cped.patch
 RUN npm install --unsafe-perm --ignore-scripts
 RUN npm install --unsafe-perm --no-save node-gyp
 RUN node_modules/.bin/node-gyp rebuild --jobs=max --nodedir="$NODE_DIR"
@@ -98,6 +103,11 @@ RUN node -e " \
   assert(Array.isArray(pprof.time.stop().sample)); \
   console.log('All native packages load'); \
 "
+
+# Check pprof's AsyncLocalStorage sample labels, including while GC moves objects.
+COPY asana-pprof-labels-test.js ./
+RUN node asana-pprof-labels-test.js && \
+    node --stress-compaction asana-pprof-labels-test.js
 
 # Check that pprof's wall profiler, which dd-trace reports to Datadog, gets the async frames from
 # the V8 patch with the right lines.
