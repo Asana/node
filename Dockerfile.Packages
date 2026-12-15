@@ -99,6 +99,19 @@ RUN node -e " \
   console.log('All native packages load'); \
 "
 
+# Check that pprof's wall profiler, which dd-trace reports to Datadog, gets the async frames from
+# the V8 patch with the right lines.
+COPY asana-patches.env asana-async-cpu-profile-test.js asana-async-cpu-profile-pprof-test.js ./
+RUN . ./asana-patches.env; \
+    if [ "$ASYNC_CPU_PROFILE_FRAMES" = skipped ]; then \
+        echo "Skipping the pprof async frame test: asana-patches.env marks the patch skipped"; \
+        if node --v8-options | grep -q -- --asana-cpu-profiler-async-frames; then \
+            echo "ERROR: asana-patches.env marks the patch skipped, but node still has it" >&2; exit 1; \
+        fi; \
+    else \
+        node asana-async-cpu-profile-pprof-test.js; \
+    fi
+
 RUN ls node_modules
 
 CMD ["bash"]

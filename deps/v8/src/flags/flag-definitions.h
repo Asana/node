@@ -3012,6 +3012,9 @@ DEFINE_IMPLICATION(parallel_compile_tasks_for_lazy, lazy_compile_dispatcher)
 // cpu-profiler.cc
 DEFINE_INT(cpu_profiler_sampling_interval, 1000,
            "CPU profiler sampling interval in microseconds")
+// Asana: see src/profiler/asana-async-frames-inl.h. Safe to toggle at runtime.
+DEFINE_BOOL(asana_cpu_profiler_async_frames, false,
+            "append the awaiting async functions to CPU profiler samples")
 
 // debugger
 DEFINE_BOOL(simulator_debugger, false,
